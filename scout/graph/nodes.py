@@ -278,6 +278,16 @@ def _numbers(text: str) -> set[str]:
     return {m.replace(",", "").rstrip(".") for m in _num.findall(text)}
 
 
+def _band_note(pay: dict) -> str:
+    if not pay["n"]:
+        return "No postings disclose pay, so no band can be recommended from evidence."
+    if pay["n"] < config.MEDIUM_N:
+        return f"Only {pay['n']} postings disclose pay; treat this band as directional only."
+    if (pay["spread"] or 0) > config.WIDE_SPREAD:
+        return "Pay varies widely between employers; position within the band by seniority."
+    return ""
+
+
 def write_brief(state):
     req, s, out = state["request"], state["stats"], state["outlook"]
     ins = insights.build(s, state.get("relevant", []))
@@ -313,8 +323,7 @@ def write_brief(state):
             "job_title": nar.recommended_title,
             "salary_band": {"currency": pay["currency"], "p25": pay["p25"], "median": pay["median"],
                             "p75": pay["p75"], "n": pay["n"],
-                            "note": "" if pay["n"] >= config.MEDIUM_N else
-                            "Fewer than 10 postings disclose pay; treat this band as directional only."},
+                            "note": _band_note(pay)},
             "lead_skills": [x["skill"] for x in s["skills"][:5]],
         },
         outlook={"rating": out["rating"], "confidence": out["confidence"], "signals": out["signals"],
