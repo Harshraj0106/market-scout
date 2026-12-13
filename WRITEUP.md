@@ -1,6 +1,6 @@
 # Market Scout: write-up
 
-Hardik · Joveo AI Enablement Intern assessment · [github.com/Harshraj0106/market-scout](https://github.com/Harshraj0106/market-scout)
+Harshraj · Joveo AI Enablement Intern assessment · [github.com/Harshraj0106/market-scout](https://github.com/Harshraj0106/market-scout)
 
 ## Architecture
 
