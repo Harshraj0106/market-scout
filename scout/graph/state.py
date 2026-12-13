@@ -16,7 +16,8 @@ class State(TypedDict, total=False):
     questions: list[str]  # questions waiting to be asked; the clarify node interrupts with these
     clarify_rounds: int  # rounds already asked; capped at MAX_CLARIFY_ROUNDS so vague answers can't loop forever
     qa: Annotated[list[dict], add]  # every question with the user's answer, for the run notes
-    assumptions: Annotated[list[str], add]  # guesses made instead of asking again, surfaced in the brief
+    assumptions: list[str]  # guesses made instead of asking; assess rewrites it each round (latest reading wins),
+    #                         analyse appends currency notes. Overwrite, not add, so re-assessing can't duplicate.
 
     # --- plan (HITL #2) ---
     plan: list[dict]  # search_jobs calls chosen by the model (or edited by the user), executed by fetch

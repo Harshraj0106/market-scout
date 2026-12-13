@@ -52,8 +52,12 @@ def persistence():
     from langgraph.checkpoint.sqlite import SqliteSaver
     from langgraph.store.sqlite import SqliteStore
 
-    conn = sqlite3.connect(config.DB_PATH, check_same_thread=False)
-    saver, store = SqliteSaver(conn), SqliteStore(conn)
+    # One file, two connections: the saver and the store manage transactions
+    # differently and trip over each other on a shared connection.
+    def conn():
+        return sqlite3.connect(config.DB_PATH, check_same_thread=False, isolation_level=None)
+
+    saver, store = SqliteSaver(conn()), SqliteStore(conn())
     saver.setup()
     store.setup()
     return saver, store

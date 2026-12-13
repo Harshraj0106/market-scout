@@ -54,7 +54,7 @@ def test_ambiguous_request_interrupts_and_resumes(wire):
     notes = out["brief"]["run_notes"]
     assert notes["questions"] == [{"question": "Which kind of engineer?", "answer": "Software, backend"}]
     assert out["request"]["role"] == "Software Engineer" and out["request"]["country"] == "us"
-    assert "Whole state of Texas" in notes["assumptions"]
+    assert notes["assumptions"] == ["Whole state of Texas"]  # once, not once per node that touched it
 
 
 def test_vague_answers_stop_after_two_rounds(wire, monkeypatch):
