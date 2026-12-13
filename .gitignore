@@ -1,0 +1,26 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# the assessment brief must never be committed
+*.pdf
+Joveo*
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# local state
+*.db
+*.db-*
+runs/*
+!runs/.gitkeep
+
+# web
+web/node_modules/
+web/dist/
+web/.vercel/
