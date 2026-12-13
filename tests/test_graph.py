@@ -166,3 +166,16 @@ def test_adzuna_down_still_produces_honest_brief(wire, monkeypatch):
     assert any("503" in e for e in b["run_notes"]["errors"])
     assert b["outlook"]["confidence"] == "Low"
     json.dumps(b)  # serialisable for the API
+
+
+def test_paused_run_survives_restart_with_sqlite(wire, monkeypatch, tmp_path):
+    wire(FakeAdzuna(per_query=40), clear=False)
+    monkeypatch.setattr(config, "PERSIST", True)
+    monkeypatch.setattr(config, "DB_PATH", str(tmp_path / "scout.db"))
+    cfg = _cfg("restart")
+    build().invoke({"request": {"role": "Engineer", "location": "Texas", "review_plan": False}}, cfg)
+
+    fresh = build()  # new process in spirit: new connection, nothing in memory
+    assert fresh.get_state(cfg).interrupts[0].value["type"] == "clarify"
+    out = fresh.invoke(Command(resume=["Software"]), cfg)
+    assert out["brief"]["run_notes"]["questions"][0]["answer"] == "Software"
