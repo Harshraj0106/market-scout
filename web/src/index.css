@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
   --color-ground: #eef2ef;
   --color-surface: #ffffff;
   --color-ink: #18292e;
@@ -15,7 +15,8 @@
 }
 
 html { background: var(--color-ground); color: var(--color-ink); }
-body { font-feature-settings: "tnum" 1; -webkit-font-smoothing: antialiased; }
+/* tabular figures only where numbers line up; this face makes punctuation tabular too */
+body { -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid var(--color-teal); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

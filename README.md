@@ -4,6 +4,37 @@ A human-in-the-loop LangGraph agent that turns a hiring request ("Data Analyst, 
 
 It asks before guessing (clarifying questions, then an optional search-plan approval), pulls real postings from the Adzuna API, and produces a brief in which **every number is computed in Python from posting ids you can click through to**. The LLM extracts facts and writes prose; it never produces a count, median or percentile.
 
+## Screenshots
+
+> These were captured from the real UI, API and graph, with Claude and Adzuna replaced by stand-ins serving made-up Texas software-engineering postings (fictional employers, `example.com` links), because the machine that took them had no API access. The layout and behaviour are real; **the numbers are not market data.** Real briefs are in [`samples/`](samples/). To recapture against a live backend: `uv run --with playwright python scripts/screenshots.py`.
+
+**The brief.** Rule-based hiring outlook, salary band (P25, median, P75 of disclosed pay) and the skills to lead the job description with.
+
+![Market brief: outlook, salary band and skills](docs/screenshots/05-brief.png)
+
+**Pause 1: clarifying questions.** "Engineer, Texas" is ambiguous, so the graph interrupts and waits; the timeline shows which node is paused.
+
+![Clarifying questions card](docs/screenshots/02-clarify.png)
+
+**Pause 2: search plan approval.** These are the model's own `search_jobs` tool calls; approve them or edit titles, location and date range.
+
+![Search plan approval card](docs/screenshots/03-plan-approval.png)
+
+**Live progress over SSE** while postings are fetched and read in parallel batches.
+
+![Progress timeline during a run](docs/screenshots/04-progress.png)
+
+<table>
+<tr>
+<td width="55%" valign="top"><b>Every insight</b> carries a confidence tag, the n behind it and expandable evidence linking to the postings.<br><br><img src="docs/screenshots/06-insights.png" alt="Insights with confidence tags and evidence"></td>
+<td width="45%" valign="top"><b>Run notes</b>: questions and answers, searches run, the fetched → relevant funnel, retries, assumptions and handled errors, plus JSON and Markdown downloads.<br><br><img src="docs/screenshots/07-run-notes.png" alt="Run notes"></td>
+</tr>
+<tr>
+<td valign="top"><b>Request form</b>, prefilled from remembered preferences.<br><br><img src="docs/screenshots/01-request.png" alt="Request form"></td>
+<td valign="top"><b>On a phone</b>, the brief comes first.<br><br><img src="docs/screenshots/08-mobile.png" alt="Mobile view" width="260"></td>
+</tr>
+</table>
+
 ## What a run does
 
 1. **Intake.** Role, location and optional seniority, work mode, currency and country go into typed graph state. Remembered preferences (currency, country) fill any blanks.

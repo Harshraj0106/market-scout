@@ -53,7 +53,7 @@ function Band({ band }: { band: SalaryBand }) {
         <div className="absolute top-2.5 h-5 rounded border-2 border-teal bg-teal-soft" style={{ left: x(band.p25), width: `calc(${x(band.p75)} - ${x(band.p25)})` }} />
         <div className="absolute top-0 h-10 w-[3px] -translate-x-1/2 rounded bg-ink" style={{ left: x(band.median) }} />
       </div>
-      <dl className="mt-1 grid grid-cols-3 text-sm">
+      <dl className="mt-1 grid grid-cols-3 text-sm tabular-nums">
         <div><dt className="text-muted">P25</dt><dd className="font-medium">{money(band.p25, band.currency, true)}</dd></div>
         <div className="text-center"><dt className="text-muted">Median</dt><dd className="font-semibold">{money(band.median, band.currency, true)}</dd></div>
         <div className="text-right"><dt className="text-muted">P75</dt><dd className="font-medium">{money(band.p75, band.currency, true)}</dd></div>
@@ -74,7 +74,7 @@ function Skills({ data, lead }: { data: Brief["skills_chart"]; lead: string[] })
           <span className="h-3 rounded-sm bg-line/60">
             <span className={`block h-3 rounded-sm ${lead.includes(s.skill) ? "bg-teal" : "bg-teal/45"}`} style={{ width: `${(s.share / max) * 100}%` }} />
           </span>
-          <span className="w-20 text-right text-muted">{Math.round(s.share * 100)}% <span className="text-xs">({s.count})</span></span>
+          <span className="w-20 text-right tabular-nums text-muted">{Math.round(s.share * 100)}% <span className="text-xs">({s.count})</span></span>
         </li>
       ))}
     </ul>
@@ -87,7 +87,7 @@ function InsightRow({ i }: { i: Insight }) {
       <div className="mb-1.5 flex flex-wrap items-center gap-2">
         <span className="font-semibold">{TOPIC[i.topic] ?? i.topic}</span>
         <ConfidenceChip level={i.confidence} />
-        <span className="text-xs text-muted">n = {i.n}</span>
+        <span className="text-xs tabular-nums text-muted">n = {i.n}</span>
       </div>
       <p className="max-w-[72ch] leading-relaxed">{i.finding}</p>
       {i.evidence.length > 0 && (
@@ -125,7 +125,7 @@ function Notes({ b, runId }: { b: Brief; runId: string }) {
       <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {funnel.map(([k, v]) => (
           <div key={k} className="rounded-md bg-ground px-3 py-2">
-            <dt className="text-xs text-muted">{k}</dt><dd className="text-xl font-bold">{v}</dd>
+            <dt className="text-xs text-muted">{k}</dt><dd className="text-xl font-bold tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
