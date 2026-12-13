@@ -17,10 +17,20 @@ from scout.graph.build import build
 
 
 def _ask(prompt: str, scripted: list[str]) -> str:
-    if scripted:
-        a = scripted.pop(0)
-        print(f"{prompt}{a}")
-        return a
+    """Scripted answers are either plain (used in order) or 'kw1|kw2=answer', used for any
+    question that mentions a keyword. Keyed ones suit model-written questions whose exact
+    wording and order can't be known in advance."""
+    q = prompt.lower()
+    for s in scripted:
+        keys, sep, ans = s.partition("=")
+        if sep and " " not in keys and any(k and k in q for k in keys.lower().split("|")):
+            print(f"{prompt}{ans}")
+            return ans
+    plain = [s for s in scripted if "=" not in s.split(" ", 1)[0]]
+    if plain:
+        scripted.remove(plain[0])
+        print(f"{prompt}{plain[0]}")
+        return plain[0]
     return input(prompt).strip()
 
 

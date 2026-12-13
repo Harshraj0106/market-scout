@@ -1,0 +1,10 @@
+.venv
+.env
+*.pdf
+*.db
+runs
+samples
+tests
+web
+.git
+__pycache__
