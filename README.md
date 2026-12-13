@@ -113,7 +113,7 @@ tests/                pytest, Adzuna and Claude replaced by fakes
 samples/              real runs (see below)
 ```
 
-Design decisions and the reasoning behind every threshold are in [DECISIONS.md](DECISIONS.md). The one-page write-up is [WRITEUP.md](WRITEUP.md).
+Design decisions and the reasoning behind every threshold are in [DECISIONS.md](DECISIONS.md). The one-page write-up is [WRITEUP.md](WRITEUP.md) (also as a [PDF](docs/writeup.pdf)).
 
 ## Setup
 

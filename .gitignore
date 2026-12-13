@@ -6,6 +6,7 @@
 # the assessment brief must never be committed
 *.pdf
 Joveo*
+!docs/writeup.pdf
 
 # python
 __pycache__/

@@ -1,16 +1,47 @@
 # Market Scout: write-up
 
-**Architecture.** One LangGraph `StateGraph` with twelve small nodes and three routing functions. The state is a commented `TypedDict`: request, clarify bookkeeping, the search plan and its log, postings at each stage (fetched, deduped, relevant), per-posting LLM facts, computed stats and the brief. I split the work so the LLM only does what needs language (judging ambiguity, choosing searches as tool calls, judging title relevance, extracting skills and stated pay, writing two sentences) and Python does everything numeric. That split is what makes "every number traces to postings" true by construction: insight text is templated from computed stats with posting ids attached, and the narrative is rejected and repaired if it contains a number it wasn't given. Extraction fans out with `Send` in batches of 50, so 400 postings is eight parallel calls, and a failed batch costs skills data for 50 postings rather than the run.
+Hardik · Joveo AI Enablement Intern assessment · [github.com/Harshraj0106/market-scout](https://github.com/Harshraj0106/market-scout)
 
-**Human in the loop.** Two pauses, both `interrupt()` inside a node and resumed with `Command(resume=...)` on the same `thread_id`. The first sits in `clarify`, after `assess` decides the request is ambiguous ("Engineer" could be software or civil; "Texas" a state or a city). Assess and clarify are separate nodes because LangGraph re-runs the interrupted node on resume, so the pausing node must be cheap and side-effect free. Answers flow back into `assess`, which refines the request; vague answers get one more round, then the run proceeds with listed assumptions. The second pause shows the model's planned `search_jobs` calls for approval or editing. A checkpointer holds the paused state: `MemorySaver` locally, SQLite with `SCOUT_PERSIST=1`, which I tested by resuming a paused run from a fresh graph instance. The CLI answers pauses in the terminal; the web UI shows them as inline cards and reopens its SSE stream after resuming.
+## Architecture
 
-**Failure modes.** Observed while building and testing:
-- State reducers bit me: `assumptions` used an `add` reducer while a later node returned the full list, so every assumption appeared twice in the brief. The UI's duplicate-key warning exposed it; a test now pins it.
-- The SQLite checkpointer and Store sharing one connection failed intermittently with "cannot commit - no transaction is active". Separate connections fixed it.
-- With disclosed pay mixing sources (Adzuna annual figures and hourly rates written in descriptions), the band can become bimodal; the far-out fence doesn't remove a second cluster, so the spread check downgrades confidence and the brief tells the reader pay varies widely. That is honest but not a fix.
+```
+load_prefs → assess ⇄ clarify → plan → [review_plan] → fetch → filter ⇄ broaden
+                                                                  ↓ Send × N
+                                      finish ← write_brief ← analyse ← extract_batch
+```
 
-Expected from the design, to confirm on live data: Adzuna descriptions are truncated, so skill shares undercount; Indian postings rarely disclose pay, so Bangalore bands will rest on a small n; Adzuna's market `count` includes off-target matches; the outlook sees demand only, not candidate supply.
+One LangGraph `StateGraph`: twelve small nodes and three routing functions, all in `edges.py`, so every decision is one tested function. State is a `TypedDict` of plain dicts with a comment on every field; it checkpoints cleanly to SQLite and serialises straight to the API. Reducers (`add`) appear only where parallel workers or loops append (`facts`, `errors`, `qa`, `plan_log`).
 
-> _Add 2–3 failure modes seen in the real sample runs here before submitting (e.g. which off-target titles slipped through, how many postings disclosed pay, whether broadening triggered)._
+The core design choice: **the LLM does language, Python does numbers.** Models judge ambiguity, choose searches as `search_jobs` tool calls (`bind_tools`), judge title relevance, extract per-posting skills, seniority, work mode and stated pay, and write two sentences. Every count, share, median and percentile is computed in `analysis/` and unit tested. Insight text is templated from those numbers with posting ids attached, and the narrative goes through `with_structured_output` plus a check that rejects any number it wasn't given (one repair, then a fallback model, then a template). Output accuracy is the heaviest-weighted criterion, so I made correctness structural rather than prompt-dependent. Extraction fans out with `Send` in batches of 50; a failed batch costs skill data for 50 postings, not the run. Haiku handles bulk extraction, Sonnet the judgement calls, and Opus is used only after a failed repair.
 
-**What's next.** Fetch full posting pages (where terms allow) to fix truncated descriptions; a second source of supply-side signal (e.g. candidate profile counts) so the outlook isn't demand-only; an evaluation set of hand-labelled postings to measure extraction and relevance precision rather than trusting them; live FX rates; caching Adzuna responses per query for repeat demos; auth and a durable run registry in the API.
+## Human in the loop
+
+- **Pause 1, clarify.** `assess` decides whether the request is specific enough. If not, `clarify` calls `interrupt()` with 1–3 targeted questions ("software, civil, mechanical or electrical?", "all of Texas or one city?"). `Command(resume=answers)` on the same `thread_id` continues from the checkpoint, and `assess` re-runs with the answers. Vague answers get one more round; after that the run proceeds and lists its assumptions in the brief.
+- **Pause 2, plan approval.** The model's own tool calls are shown for approval or editing; edits are validated and clamped before `fetch` runs them.
+- **Why two nodes, not one.** LangGraph re-executes the interrupted node from the top on resume, so the pausing node must be cheap and side-effect free. The LLM call lives in `assess`.
+- **Persistence.** `MemorySaver` by default; `SqliteSaver` plus `SqliteStore` with `SCOUT_PERSIST=1`, tested by resuming a paused run from a fresh graph instance. The CLI asks in the terminal; the web UI shows inline cards and reopens its SSE stream after resuming. The Store remembers currency and country per user.
+
+## Failure modes
+
+**Seen while building and testing**
+
+- An `add` reducer on `assumptions`, combined with a node returning the full list, printed every assumption twice. The UI's duplicate-key warning caught it, and a test now pins it.
+- The SQLite checkpointer and Store sharing one connection failed intermittently ("cannot commit - no transaction is active"). Separate connections fixed it.
+- Interrupted nodes were shown as finished, because the task stream emits an end event for them. They now emit a distinct `paused` event.
+- When disclosed pay mixes sources (Adzuna annual figures and hourly rates in descriptions), the distribution can turn bimodal. The 3×IQR fence doesn't remove a second cluster, so confidence is downgraded and the brief says pay varies widely. That is honest, but not a fix.
+
+**Known weaknesses on live data**
+
+- Adzuna returns truncated descriptions, so skill shares are a lower bound.
+- Indian postings rarely disclose pay, so Bangalore bands often rest on a small n and carry Low or Medium confidence.
+- Adzuna's market `count` includes off-target matches; it shows scale, not demand for this exact role.
+- The outlook sees demand only (open postings), never candidate supply, and says so.
+- Relevance and extraction quality are unmeasured: there is no labelled set yet, so near-variant titles may be dropped or near-misses kept.
+
+## What's next
+
+1. A hand-labelled set of about 200 postings to measure relevance and extraction precision and recall, run in CI.
+2. Fuller posting text where terms allow, to fix skill undercounting.
+3. A supply-side signal (such as candidate profile counts) so the outlook isn't demand-only.
+4. A per-query Adzuna cache and live FX rates.
+5. Auth and a durable run registry in the API, then a public deployment.
