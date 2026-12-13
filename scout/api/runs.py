@@ -71,7 +71,9 @@ class Runs:
         run.emit("status", status="running")
         try:
             for chunk in self.graph.stream(inp, self._cfg(run.id), stream_mode="tasks"):
-                if "result" in chunk:
+                if chunk.get("interrupts"):
+                    run.emit("node", node=chunk["name"], phase="paused")  # re-runs on resume
+                elif "result" in chunk:
                     run.emit("node", node=chunk["name"], phase="end", failed=bool(chunk.get("error")))
                 else:
                     run.emit("node", node=chunk["name"], phase="start")
